@@ -38,21 +38,49 @@ Per-class recall for the five project classes:
 | no_vest | 0.6846 | 0.7308 |
 
 Acceptance check against the brief: Person recall target (≥ 0.90) is met
-by both models. The no_helmet recall target (≥ 0.85) is not yet met by
-either model — bare heads are small objects with fewer training examples.
-An improved training run (960 px images, 100 epochs, oversampling of
-bare-head examples) is in progress in `PPE_Training_Colab_Run2.ipynb`.
+by both models. The no_helmet recall target (≥ 0.85) is not yet met —
+bare heads are small objects with fewer training examples.
 
-**Chosen detector: YOLOv8s.** RT-DETR-L is more accurate, but YOLOv8s is
-about 2.7× faster, which matters for running in real time on a laptop CPU.
-The trained YOLOv8s weights are in `best.pt`.
+**Improved run (Run 2):** YOLOv8s retrained at 960 px for 100 epochs with
+oversampling of bare-head examples (`PPE_Training_Colab_Run2 (1).ipynb`).
+Results: mAP@0.5 **0.8301**, Person recall **0.9418**, helmet recall
+0.8810, vest recall 0.9500, no_helmet recall **0.7018** (improved from
+0.6293, still below the 0.85 target — adding team-labelled frames is the
+planned next step).
+
+**Chosen detector: YOLOv8s (Run 2 weights).** RT-DETR-L is slightly more
+accurate, but YOLOv8s is about 2.7× faster, which matters for running in
+real time on a laptop CPU. The trained weights are in `best.pt`.
+
+## Local Deployment and Optimisation
+
+Measured on the team laptop CPU with recorded 1080p construction footage
+(`python main.py --source site.mp4`), smaller input size optimisation:
+
+| Input size | Speed (laptop CPU) |
+|---|---|
+| 640 px (default) | 4.4 fps |
+| 416 px | 8.2 fps |
+| 320 px | **10.8 fps** |
+
+At 320 px the system meets the brief target of at least 10 fps end to end
+on a laptop CPU, with tracking IDs and OK/violation labels remaining
+correct on the demo footage. Recommended run command:
+
+```bash
+python main.py --weights best.pt --source site.mp4 --imgsz 320 --save demo.mp4
+```
+
+For live CCTV on site, the same program takes the camera RTSP stream as
+the source: `--source rtsp://camera-address/stream`. Processing stays
+local; only blurred snapshots and alert records are stored.
 
 ## Repository Contents
 
 | File / Folder | Description |
 |---|---|
 | `CV_Training_Module_1.ipynb` | Colab training notebook (Run 1) with outputs: dataset download, YOLOv8 + RT-DETR training, evaluation, failure cases, ONNX export |
-| `PPE_Training_Colab_Run2.ipynb` | Improved training run: 960 px, 100 epochs, bare-head oversampling |
+| `PPE_Training_Colab_Run2 (1).ipynb` | Improved training run: 960 px, 100 epochs, bare-head oversampling |
 | `main.py` | Local application: detection + ByteTrack tracking + violation alerts |
 | `logic.py` | PPE-to-person association and the 3-second violation rule |
 | `tests/test_logic.py` | Unit tests for the violation logic |
